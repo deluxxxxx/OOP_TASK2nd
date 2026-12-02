@@ -9,8 +9,18 @@ import uno.effects.WildEffect;
 
 import java.util.Random;
 
+/**
+ * Создаёт стандартную колоду для игры.
+ */
 public class DeckFactory {
 
+    /**
+     * Создаёт стандартную колоду UNO со всеми типами карт
+     * и перемешивает её.
+     *
+     * @param random генератор случайных чисел
+     * @return готовая стандартная колода
+     */
     public static Deck createStandardDeck(Random random) {
         Deck deck = new Deck(random);
 
@@ -76,4 +86,5 @@ public class DeckFactory {
 
         return deck;
     }
+
 }

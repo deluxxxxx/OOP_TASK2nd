@@ -5,8 +5,17 @@ import uno.model.CardColor;
 import java.util.Optional;
 import java.util.Objects;
 
+/**
+ * Эффект смены текущего цвета игры.
+ */
 public final class WildEffect implements CardEffect {
 
+    /**
+     * Устанавливает выбранный игроком цвет.
+     *
+     * @param game объект с игровыми действиями
+     * @param chosenColor выбранный цвет
+     */
     @Override
     public void apply(GameActions game,
                       Optional<CardColor> chosenColor) {

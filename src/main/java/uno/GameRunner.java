@@ -8,16 +8,29 @@ import uno.commands.PassTurnCommand;
 import java.util.List;
 import java.util.Scanner;
 
+/**
+ * Управляет взаимодействием пользователя с игрой через консоль.
+ * Обрабатывает ввод команд и выводит информацию об игровом процессе.
+ */
 public class GameRunner {
 
     private final Game game;
     private final Scanner scanner;
 
+    /**
+     * Создаёт объект для управления консольным игровым процессом.
+     *
+     * @param game объект игры
+     * @param scanner объект для считывания пользовательского ввода
+     */
     public GameRunner(Game game, Scanner scanner) {
         this.game = game;
         this.scanner = scanner;
     }
-
+    /**
+     * Запускает игровой цикл и обеспечивает взаимодействие
+     * игроков с игрой до её завершения.
+     */
     public void start() {
 
         GameState state = game.getState();

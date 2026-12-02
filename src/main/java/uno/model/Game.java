@@ -4,12 +4,23 @@ package uno.model;
 import uno.effects.GameActions;
 import java.util.Optional;
 
+/**
+ * Управляет игровым процессом.
+ * Объединяет состояние игры, обработку ходов, эффекты карт
+ * и проверку завершения партии.
+ */
 public class Game implements GameActions {
 
     private final GameState state;
     private boolean skipNextPlayer = false;
     private Player pendingUnoPlayer;
 
+    /**
+     * Создаёт игру с заданным начальным состоянием.
+     *
+     * @param state начальное состояние игры
+     * @throws IllegalArgumentException если состояние равно null
+     */
     public Game(GameState state) {
         if (state == null) {
             throw new IllegalArgumentException(
@@ -20,12 +31,18 @@ public class Game implements GameActions {
         this.state = state;
     }
 
+    /**
+     * Возвращает текущее состояние игры.
+     *
+     * @return текущее состояние игры
+     */
     public GameState getState() {
         return state;
     }
 
     /**
-     * Раздаёт каждому игроку по 7 карт.
+     * Раздаёт каждому игроку начальное количество карт
+     * и начинает формирование стопки сброса.
      */
     public void dealCards() {
         Deck deck = state.getDeck();
@@ -53,7 +70,12 @@ public class Game implements GameActions {
     }
 
     /**
-     * Выполняет ход текущего игрока.
+     * Выполняет розыгрыш карты текущим игроком.
+     * Проверяет допустимость хода, применяет эффект карты
+     * и обновляет состояние игры.
+     *
+     * @param card разыгрываемая карта
+     * @param chosenColor выбранный цвет для карты смены цвета
      */
     public void playCard(Card card, CardColor chosenColor) {
 
@@ -100,17 +122,13 @@ public class Game implements GameActions {
             state.setCurrentColor(card.getColor().orElseThrow());
         }
 
-        // Применяем эффект даже в том случае,
-        // если эта карта последняя у игрока.
         card.applyEffect(this, Optional.ofNullable(chosenColor));
 
-        // Если карт больше нет, игрок побеждает.
         if (player.getHand().isEmpty()) {
             pendingUnoPlayer = null;
             return;
         }
 
-        // Если осталась одна карта, нужно объявить UNO.
         if (player.getHand().size() == 1) {
             pendingUnoPlayer = player;
         }
@@ -124,7 +142,9 @@ public class Game implements GameActions {
     }
 
     /**
-     * Берёт одну карту из колоды для текущего игрока.
+     * Позволяет текущему игроку взять карту из колоды.
+     *
+     * @return взятая карта
      */
     public Card drawCard() {
 
@@ -142,11 +162,17 @@ public class Game implements GameActions {
         return card;
     }
 
+    /**
+     * Устанавливает пропуск хода следующего игрока.
+     */
     @Override
     public void skipNextPlayer() {
         skipNextPlayer = true;
     }
 
+    /**
+     * Изменяет направление хода игры на противоположное.
+     */
     @Override
     public void reverseDirection() {
 
@@ -157,6 +183,11 @@ public class Game implements GameActions {
         }
     }
 
+    /**
+     * Заставляет текущего игрока взять указанное количество карт.
+     *
+     * @param count количество карт
+     */
     @Override
     public void drawCards(int count) {
 
@@ -175,6 +206,11 @@ public class Game implements GameActions {
         skipNextPlayer = true;
     }
 
+    /**
+     * Изменяет текущий цвет игры.
+     *
+     * @param color новый цвет
+     */
     @Override
     public void changeColor(CardColor color) {
 
