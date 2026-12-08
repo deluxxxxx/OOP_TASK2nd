@@ -174,4 +174,33 @@ public class GameState {
 
         return players.get(nextIndex);
     }
+
+    /**
+     * Восстанавливает параметры текущего хода.
+     *
+     * @param playerIndex индекс текущего игрока
+     * @param direction направление игры
+     * @param color текущий цвет
+     */
+    public void restoreTurnState(
+            int playerIndex,
+            Direction direction,
+            CardColor color
+    ) {
+        if (playerIndex < 0 || playerIndex >= players.size()) {
+            throw new IllegalArgumentException(
+                    "Некорректный индекс текущего игрока"
+            );
+        }
+
+        if (direction == null || color == null) {
+            throw new IllegalArgumentException(
+                    "Параметры хода не могут быть null"
+            );
+        }
+
+        this.currentPlayerIndex = playerIndex;
+        this.direction = direction;
+        this.currentColor = color;
+    }
 }

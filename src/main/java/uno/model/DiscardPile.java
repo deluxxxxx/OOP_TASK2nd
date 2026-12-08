@@ -68,4 +68,13 @@ public class DiscardPile {
     public int size() {
         return cards.size();
     }
+
+    /**
+     * Возвращает копию списка сброшенных карт.
+     *
+     * @return список карт
+     */
+    public List<Card> getCards() {
+        return List.copyOf(cards);
+    }
 }

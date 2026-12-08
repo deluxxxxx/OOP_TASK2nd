@@ -392,4 +392,13 @@ public class Game implements GameActions {
     public void expireUnoOpportunity() {
         pendingUnoPlayer = null;
     }
+
+    /**
+     * Возвращает состояние пропуска следующего игрока.
+     *
+     * @return true, если следующий игрок должен быть пропущен
+     */
+    public boolean isSkipNextPlayer() {
+        return skipNextPlayer;
+    }
 }

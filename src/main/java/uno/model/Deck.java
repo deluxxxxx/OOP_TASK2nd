@@ -79,4 +79,13 @@ public class Deck {
     public int size() {
         return cards.size();
     }
+
+    /**
+     * Возвращает копию списка карт колоды.
+     *
+     * @return список карт
+     */
+    public List<Card> getCards() {
+        return List.copyOf(cards);
+    }
 }
