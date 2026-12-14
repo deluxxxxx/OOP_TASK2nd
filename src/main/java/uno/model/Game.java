@@ -401,4 +401,18 @@ public class Game implements GameActions {
     public boolean isSkipNextPlayer() {
         return skipNextPlayer;
     }
+
+    /**
+     * Восстанавливает дополнительные параметры игры.
+     *
+     * @param skipNextPlayer нужно ли пропустить следующего игрока
+     * @param pendingUnoPlayer игрок, ожидающий объявления UNO
+     */
+    public void restoreGameFlags(
+            boolean skipNextPlayer,
+            Player pendingUnoPlayer
+    ) {
+        this.skipNextPlayer = skipNextPlayer;
+        this.pendingUnoPlayer = pendingUnoPlayer;
+    }
 }
