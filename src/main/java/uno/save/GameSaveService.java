@@ -77,6 +77,7 @@ public class GameSaveService {
                 path.toFile(),
                 GameSaveData.class
         );
+        validateSaveData(data);
 
         if (data.players() == null || data.players().size() < 2) {
             throw new IllegalArgumentException(
@@ -158,4 +159,74 @@ public class GameSaveService {
 
         return result;
     }
+
+    /**
+     * Проверяет корректность данных сохранённой игры.
+     *
+     * @param data данные сохранения
+     */
+    private void validateSaveData(GameSaveData data) {
+        if (data == null
+                || data.players() == null
+                || data.deckCards() == null
+                || data.discardCards() == null
+                || data.direction() == null
+                || data.currentColor() == null) {
+            throw new IllegalArgumentException(
+                    "Сохранение содержит отсутствующие данные"
+            );
+        }
+
+        if (data.players().size() < 2) {
+            throw new IllegalArgumentException(
+                    "В сохранении должно быть минимум два игрока"
+            );
+        }
+
+        if (data.currentPlayerIndex() < 0
+                || data.currentPlayerIndex() >= data.players().size()) {
+            throw new IllegalArgumentException(
+                    "Некорректный индекс текущего игрока"
+            );
+        }
+
+        if (data.discardCards().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Стопка сброса не может быть пустой"
+            );
+        }
+
+        Integer pendingIndex = data.pendingUnoPlayerIndex();
+
+        if (pendingIndex != null
+                && (pendingIndex < 0 || pendingIndex >= data.players().size())) {
+            throw new IllegalArgumentException(
+                    "Некорректный индекс игрока UNO"
+            );
+        }
+
+        for (GameSaveData.PlayerData player : data.players()) {
+            if (player == null
+                    || player.name() == null
+                    || player.name().isBlank()
+                    || player.cards() == null) {
+                throw new IllegalArgumentException(
+                        "Некорректные данные игрока"
+                );
+            }
+
+            for (GameSaveData.CardData card : player.cards()) {
+                CardFactory.createCard(card);
+            }
+        }
+
+        for (GameSaveData.CardData card : data.deckCards()) {
+            CardFactory.createCard(card);
+        }
+
+        for (GameSaveData.CardData card : data.discardCards()) {
+            CardFactory.createCard(card);
+        }
+    }
+
 }

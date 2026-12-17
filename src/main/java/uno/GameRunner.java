@@ -7,6 +7,10 @@ import uno.commands.PassTurnCommand;
 
 import java.util.List;
 import java.util.Scanner;
+import uno.save.GameSaveService;
+
+import java.io.IOException;
+import java.nio.file.Path;
 
 /**
  * Управляет взаимодействием пользователя с игрой через консоль.
@@ -14,8 +18,11 @@ import java.util.Scanner;
  */
 public class GameRunner {
 
-    private final Game game;
+    private Game game;
     private final Scanner scanner;
+
+    private final GameSaveService saveService = new GameSaveService();
+    private final Path savePath = Path.of("save.json");
 
     /**
      * Создаёт объект для управления консольным игровым процессом.
@@ -33,10 +40,9 @@ public class GameRunner {
      */
     public void start() {
 
-        GameState state = game.getState();
-
         while (!game.isFinished()) {
 
+            GameState state = game.getState();
             Player player = state.getCurrentPlayer();
 
             Player pendingPlayer = game.getPendingUnoPlayer();
@@ -93,10 +99,36 @@ public class GameRunner {
                 System.out.println("-1 — взять карту.");
             }
 
+            System.out.println("SAVE — сохранить игру");
+            System.out.println("LOAD — загрузить игру");
             System.out.print("Ваш выбор: ");
 
             String input = scanner.nextLine();
+            if (input.equalsIgnoreCase("SAVE")) {
+                try {
+                    saveService.save(game, savePath);
+                    System.out.println("Игра успешно сохранена!");
+                } catch (IOException exception) {
+                    System.out.println(
+                            "Ошибка сохранения: " + exception.getMessage()
+                    );
+                }
 
+                continue;
+            }
+
+            if (input.equalsIgnoreCase("LOAD")) {
+                try {
+                    game = saveService.load(savePath);
+                    System.out.println("Игра успешно загружена!");
+                } catch (IOException | IllegalArgumentException exception) {
+                    System.out.println(
+                            "Ошибка загрузки: " + exception.getMessage()
+                    );
+                }
+
+                continue;
+            }
             int choice;
 
             try {
