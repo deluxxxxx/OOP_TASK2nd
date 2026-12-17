@@ -1,16 +1,17 @@
+
 package uno;
 
 import uno.model.*;
 import uno.commands.DrawCardCommand;
 import uno.commands.PlayCardCommand;
 import uno.commands.PassTurnCommand;
+import uno.save.GameSaveService;
+import uno.save.StatisticsSaveService;
 
 import java.util.List;
 import java.util.Scanner;
-import uno.save.GameSaveService;
-
-import java.io.IOException;
 import java.nio.file.Path;
+import java.io.IOException;
 
 /**
  * Управляет взаимодействием пользователя с игрой через консоль.
@@ -19,6 +20,12 @@ import java.nio.file.Path;
 public class GameRunner {
 
     private Game game;
+    private GameStatistics statistics;
+
+    private final StatisticsSaveService statisticsSaveService =
+            new StatisticsSaveService();
+
+    private final Path statisticsPath = Path.of("statistics.json");
     private final Scanner scanner;
 
     private final GameSaveService saveService = new GameSaveService();
@@ -34,11 +41,21 @@ public class GameRunner {
         this.game = game;
         this.scanner = scanner;
     }
+
     /**
      * Запускает игровой цикл и обеспечивает взаимодействие
      * игроков с игрой до её завершения.
      */
     public void start() {
+
+        try {
+            statistics = statisticsSaveService.load(statisticsPath);
+        } catch (IOException e) {
+            System.out.println(
+                    "Не удалось загрузить статистику: " + e.getMessage()
+            );
+            statistics = new GameStatistics();
+        }
 
         while (!game.isFinished()) {
 
@@ -104,6 +121,7 @@ public class GameRunner {
             System.out.print("Ваш выбор: ");
 
             String input = scanner.nextLine();
+
             if (input.equalsIgnoreCase("SAVE")) {
                 try {
                     saveService.save(game, savePath);
@@ -129,6 +147,7 @@ public class GameRunner {
 
                 continue;
             }
+
             int choice;
 
             try {
@@ -224,11 +243,38 @@ public class GameRunner {
 
         System.out.println("\n========== ИГРА ОКОНЧЕНА ==========");
 
-        System.out.println("Победитель: "
-                + game.getWinner().getName());
+        String winnerName = game.getWinner().getName();
+        int winnerScore = game.calculateWinnerScore();
 
-        System.out.println("Очки победителя: "
-                + game.calculateWinnerScore());
+        System.out.println("Победитель: " + winnerName);
+        System.out.println("Очки победителя: " + winnerScore);
+
+        try {
+            statisticsSaveService.saveResult(
+                    statisticsPath,
+                    winnerName,
+                    winnerScore
+            );
+
+            statistics.recordGame(winnerName, winnerScore);
+
+            System.out.println("Статистика успешно сохранена!");
+
+        } catch (IOException e) {
+            System.out.println(
+                    "Не удалось сохранить статистику: " + e.getMessage()
+            );
+        }
+
+        System.out.println("\n========== СТАТИСТИКА ==========");
+        System.out.println("Всего партий: " + statistics.getTotalGames());
+
+        for (var entry : statistics.getWinsTable().entrySet()) {
+            System.out.println(
+                    entry.getKey() + " — побед: " + entry.getValue()
+                            + ", очков: " + statistics.getTotalScore(entry.getKey())
+            );
+        }
     }
 
     private void handleUno(Player player) {

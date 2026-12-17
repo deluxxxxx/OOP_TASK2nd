@@ -23,7 +23,15 @@ public class Main {
         Player player2 = new Player("Игрок 2");
         Player player3 = new Player("Игрок 3");
 
-        Deck deck = DeckFactory.createStandardDeck(new Random());
+        long seed = args.length > 0
+                ? Long.parseLong(args[0])
+                : System.currentTimeMillis();
+
+        Random random = new Random(seed);
+
+        System.out.println("Seed партии: " + seed);
+
+        Deck deck = DeckFactory.createStandardDeck(random);
 
         DiscardPile discardPile = new DiscardPile();
 
