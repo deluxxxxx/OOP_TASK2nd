@@ -62,6 +62,7 @@ public class GameRunner {
             GameState state = game.getState();
             Player player = state.getCurrentPlayer();
 
+
             if (game.isWildDrawFourPending()) {
                 System.out.println(
                         "\nПредыдущий игрок положил карту +4."
@@ -72,8 +73,36 @@ public class GameRunner {
                 System.out.println(
                         "Оспорить? (да/нет)"
                 );
+                System.out.println("SAVE — сохранить игру");
+                System.out.println("LOAD — загрузить игру");
 
                 String answer = scanner.nextLine();
+
+                if (answer.equalsIgnoreCase("SAVE")) {
+                    try {
+                        saveService.save(game, savePath);
+                        System.out.println("Игра успешно сохранена!");
+                    } catch (IOException exception) {
+                        System.out.println(
+                                "Ошибка сохранения: " + exception.getMessage()
+                        );
+                    }
+
+                    continue;
+                }
+
+                if (answer.equalsIgnoreCase("LOAD")) {
+                    try {
+                        game = saveService.load(savePath);
+                        System.out.println("Игра успешно загружена!");
+                    } catch (IOException | IllegalArgumentException exception) {
+                        System.out.println(
+                                "Ошибка загрузки: " + exception.getMessage()
+                        );
+                    }
+
+                    continue;
+                }
 
                 if (answer.equalsIgnoreCase("да")) {
                     boolean successful = game.challengeWildDrawFour();
@@ -87,12 +116,14 @@ public class GameRunner {
                                 "Оспаривание не удалось! Вы берёте 6 карт."
                         );
                     }
-                } else {
+                } else if (answer.equalsIgnoreCase("нет")) {
                     game.acceptWildDrawFourPenalty();
 
                     System.out.println(
                             "Вы приняли штраф и взяли 4 карты."
                     );
+                } else {
+                    System.out.println("Введите да, нет, SAVE или LOAD.");
                 }
 
                 continue;
@@ -228,12 +259,12 @@ public class GameRunner {
                     if (GameRules.isLegalMove(drawnCard, state)) {
 
                         System.out.println(
-                                "Эту карту можно выложить. Играть? (да/нет)"
+                                "Эту карту можно выложить. Играть? (yes/no)"
                         );
 
                         String answer = scanner.nextLine();
 
-                        if (answer.equalsIgnoreCase("да")) {
+                        if (answer.equalsIgnoreCase("yes")) {
 
                             CardColor chosenColor = chooseColor(drawnCard);
 
