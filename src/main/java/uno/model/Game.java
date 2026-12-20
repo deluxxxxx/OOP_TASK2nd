@@ -14,6 +14,9 @@ public class Game implements GameActions {
     private final GameState state;
     private boolean skipNextPlayer = false;
     private Player pendingUnoPlayer;
+    private int pendingDrawTwo;
+    private Player pendingWildDrawFourPlayer;
+    private boolean pendingWildDrawFourChallenge;
 
     /**
      * Создаёт игру с заданным начальным состоянием.
@@ -99,6 +102,13 @@ public class Game implements GameActions {
             );
         }
 
+        if (pendingDrawTwo > 0
+                && card.getValue() != CardValue.DRAW_TWO) {
+            throw new IllegalArgumentException(
+                    "Во время штрафа можно положить только карту +2"
+            );
+        }
+
         if (!GameRules.isLegalMove(card, state)) {
             throw new IllegalArgumentException(
                     "Эту карту нельзя положить"
@@ -113,6 +123,17 @@ public class Game implements GameActions {
 
         if (pendingUnoPlayer != null && pendingUnoPlayer != player) {
             pendingUnoPlayer = null;
+        }
+
+        if (card.getValue() == CardValue.WILD_DRAW_FOUR) {
+            pendingWildDrawFourPlayer = player;
+
+            CardColor currentColor = state.getCurrentColor();
+
+            pendingWildDrawFourChallenge =
+                    player.getHand().getCards().stream()
+                            .filter(c -> c != card)
+                            .anyMatch(c -> c.getColor().orElse(null) == currentColor);
         }
 
         player.getHand().removeCard(card);
@@ -188,6 +209,40 @@ public class Game implements GameActions {
      *
      * @param count количество карт
      */
+    /**
+     * Возвращает размер накопленного штрафа +2.
+     *
+     * @return количество карт для штрафа
+     */
+    public int getPendingDrawTwo() {
+        return pendingDrawTwo;
+    }
+
+    /**
+     * Добавляет две карты к накопленному штрафу.
+     */
+    public void addDrawTwoPenalty() {
+        pendingDrawTwo += 2;
+    }
+
+    /**
+     * Заставляет текущего игрока принять накопленный штраф.
+     */
+    public void acceptDrawTwoPenalty() {
+        if (pendingDrawTwo <= 0) {
+            throw new IllegalStateException("Нет накопленного штрафа");
+        }
+
+        Player player = state.getCurrentPlayer();
+
+        for (int i = 0; i < pendingDrawTwo; i++) {
+            player.getHand().addCard(drawFromDeck());
+        }
+
+        pendingDrawTwo = 0;
+        state.moveToNextPlayer();
+    }
+
     @Override
     public void drawCards(int count) {
 
@@ -377,7 +432,12 @@ public class Game implements GameActions {
         Player player = state.getCurrentPlayer();
 
         for (Card card : player.getHand().getCards()) {
-            if (GameRules.isLegalMove(card, state)) {
+
+            if (pendingDrawTwo > 0) {
+                if (card.getValue() == CardValue.DRAW_TWO) {
+                    return true;
+                }
+            } else if (GameRules.isLegalMove(card, state)) {
                 return true;
             }
         }
@@ -415,4 +475,104 @@ public class Game implements GameActions {
         this.skipNextPlayer = skipNextPlayer;
         this.pendingUnoPlayer = pendingUnoPlayer;
     }
+
+    public void restorePendingDrawTwo(int pendingDrawTwo) {
+        if (pendingDrawTwo < 0 || pendingDrawTwo % 2 != 0) {
+            throw new IllegalArgumentException(
+                    "Некорректный накопленный штраф"
+            );
+        }
+
+        this.pendingDrawTwo = pendingDrawTwo;
+    }
+
+
+    /**
+     * Проверяет, ожидается ли решение об оспаривании карты +4.
+     */
+    public boolean isWildDrawFourPending() {
+        return pendingWildDrawFourPlayer != null;
+    }
+
+    /**
+     * Принимает штраф +4 без оспаривания.
+     */
+    public void acceptWildDrawFourPenalty() {
+        if (!isWildDrawFourPending()) {
+            throw new IllegalStateException(
+                    "Нет карты +4 для принятия штрафа"
+            );
+        }
+
+        Player player = state.getCurrentPlayer();
+        drawCardsToPlayer(player, 4);
+
+        pendingWildDrawFourPlayer = null;
+        pendingWildDrawFourChallenge = false;
+
+        state.moveToNextPlayer();
+    }
+
+    /**
+     * Оспаривает розыгрыш карты +4.
+     */
+    public boolean challengeWildDrawFour() {
+        if (!isWildDrawFourPending()) {
+            throw new IllegalStateException(
+                    "Нет карты +4 для оспаривания"
+            );
+        }
+
+        Player challenger = state.getCurrentPlayer();
+
+        if (pendingWildDrawFourChallenge) {
+            drawCardsToPlayer(pendingWildDrawFourPlayer, 4);
+
+            pendingWildDrawFourPlayer = null;
+            pendingWildDrawFourChallenge = false;
+
+            return true;
+        }
+
+        drawCardsToPlayer(challenger, 6);
+
+        pendingWildDrawFourPlayer = null;
+        pendingWildDrawFourChallenge = false;
+
+        state.moveToNextPlayer();
+
+        return false;
+    }
+
+    /**
+     * Добавляет указанное количество карт в руку игрока.
+     */
+    private void drawCardsToPlayer(Player player, int count) {
+        for (int i = 0; i < count; i++) {
+            player.getHand().addCard(drawFromDeck());
+        }
+    }
+
+    public Player getPendingWildDrawFourPlayer() {
+        return pendingWildDrawFourPlayer;
+    }
+
+    public boolean isPendingWildDrawFourChallenge() {
+        return pendingWildDrawFourChallenge;
+    }
+
+    public void restorePendingWildDrawFour(
+            Player player,
+            boolean challenge
+    ) {
+        if (player == null && challenge) {
+            throw new IllegalArgumentException(
+                    "Некорректное состояние оспаривания +4"
+            );
+        }
+
+        pendingWildDrawFourPlayer = player;
+        pendingWildDrawFourChallenge = challenge;
+    }
+
 }

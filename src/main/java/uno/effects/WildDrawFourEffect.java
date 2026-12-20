@@ -1,26 +1,18 @@
+
 package uno.effects;
 
 import uno.model.CardColor;
 
-import java.util.Optional;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
- * Эффект смены цвета и взятия четырёх карт следующим игроком.
+ * Эффект смены цвета с возможностью оспаривания штрафа +4.
  */
 public final class WildDrawFourEffect implements CardEffect {
 
-    /**
-     * Устанавливает выбранный цвет и заставляет следующего игрока
-     * взять четыре карты.
-     *
-     * @param game объект с игровыми действиями
-     * @param chosenColor выбранный цвет
-     */
     @Override
-    public void apply(GameActions game,
-                      Optional<CardColor> chosenColor) {
-
+    public void apply(GameActions game, Optional<CardColor> chosenColor) {
         Objects.requireNonNull(game);
         Objects.requireNonNull(chosenColor);
 
@@ -31,6 +23,5 @@ public final class WildDrawFourEffect implements CardEffect {
         );
 
         game.changeColor(color);
-        game.drawCards(4);
     }
 }

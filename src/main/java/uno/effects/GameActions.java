@@ -30,4 +30,6 @@ public interface GameActions {
      * @param color новый цвет игры
      */
     void changeColor(CardColor color);
+
+    void addDrawTwoPenalty();
 }

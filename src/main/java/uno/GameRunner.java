@@ -62,6 +62,42 @@ public class GameRunner {
             GameState state = game.getState();
             Player player = state.getCurrentPlayer();
 
+            if (game.isWildDrawFourPending()) {
+                System.out.println(
+                        "\nПредыдущий игрок положил карту +4."
+                );
+                System.out.println(
+                        "Вы можете оспорить его ход."
+                );
+                System.out.println(
+                        "Оспорить? (да/нет)"
+                );
+
+                String answer = scanner.nextLine();
+
+                if (answer.equalsIgnoreCase("да")) {
+                    boolean successful = game.challengeWildDrawFour();
+
+                    if (successful) {
+                        System.out.println(
+                                "Оспаривание успешно! Предыдущий игрок берёт 4 карты."
+                        );
+                    } else {
+                        System.out.println(
+                                "Оспаривание не удалось! Вы берёте 6 карт."
+                        );
+                    }
+                } else {
+                    game.acceptWildDrawFourPenalty();
+
+                    System.out.println(
+                            "Вы приняли штраф и взяли 4 карты."
+                    );
+                }
+
+                continue;
+            }
+
             Player pendingPlayer = game.getPendingUnoPlayer();
 
             if (pendingPlayer != null && pendingPlayer != player) {
@@ -104,6 +140,13 @@ public class GameRunner {
 
             for (int i = 0; i < cards.size(); i++) {
                 System.out.println(i + " — " + cards.get(i));
+            }
+
+            if (game.getPendingDrawTwo() > 0) {
+                System.out.println(
+                        "\nНакопленный штраф: " + game.getPendingDrawTwo() + " карт."
+                );
+                System.out.println("Можно положить +2 или принять штраф (-1).");
             }
 
             boolean hasMove = game.hasLegalMove();
@@ -160,6 +203,18 @@ public class GameRunner {
             try {
 
                 if (choice == -1) {
+
+                    if (game.getPendingDrawTwo() > 0) {
+                        int penalty = game.getPendingDrawTwo();
+
+                        game.acceptDrawTwoPenalty();
+
+                        System.out.println(
+                                "Вы взяли " + penalty + " штрафных карт."
+                        );
+
+                        continue;
+                    }
 
                     DrawCardCommand drawCommand =
                             new DrawCardCommand(game);

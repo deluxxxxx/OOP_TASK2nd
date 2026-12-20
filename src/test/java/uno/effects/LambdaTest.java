@@ -41,5 +41,8 @@ class LambdaTest {
         public void changeColor(CardColor color) {
             changedColor = color;
         }
+        @Override
+        public void addDrawTwoPenalty() {
+        }
     }
 }

@@ -1,8 +1,7 @@
 package uno.effects;
 
-import uno.model.CardColor;
-
 import java.util.Optional;
+import uno.model.CardColor;
 
 /**
  * Эффект, заставляющий следующего игрока взять две карты.
@@ -16,8 +15,7 @@ public final class DrawTwoEffect implements CardEffect {
      * @param chosenColor выбранный цвет
      */
     @Override
-    public void apply(GameActions game,
-                      Optional<CardColor> chosenColor) {
-        game.drawCards(2);
+    public void apply(GameActions game, Optional<CardColor> chosenColor) {
+        game.addDrawTwoPenalty();
     }
 }

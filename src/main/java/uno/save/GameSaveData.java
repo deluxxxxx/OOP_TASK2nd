@@ -26,7 +26,10 @@ public record GameSaveData(
         Direction direction,
         CardColor currentColor,
         boolean skipNextPlayer,
-        Integer pendingUnoPlayerIndex
+        Integer pendingUnoPlayerIndex,
+        int pendingDrawTwo,
+        Integer pendingWildDrawFourPlayerIndex,
+        boolean pendingWildDrawFourChallenge
 ) {
 
     /**

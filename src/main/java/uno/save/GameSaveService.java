@@ -50,6 +50,13 @@ public class GameSaveService {
                 ? null
                 : state.getPlayers().indexOf(pendingPlayer);
 
+        Player pendingWildPlayer =
+                game.getPendingWildDrawFourPlayer();
+
+        Integer pendingWildIndex = pendingWildPlayer == null
+                ? null
+                : state.getPlayers().indexOf(pendingWildPlayer);
+
         GameSaveData data = new GameSaveData(
                 players,
                 deckCards,
@@ -58,7 +65,10 @@ public class GameSaveService {
                 state.getDirection(),
                 state.getCurrentColor(),
                 game.isSkipNextPlayer(),
-                pendingIndex
+                pendingIndex,
+                game.getPendingDrawTwo(),
+                pendingWildIndex,
+                game.isPendingWildDrawFourChallenge()
         );
 
         objectMapper.writeValue(path.toFile(), data);
@@ -136,6 +146,27 @@ public class GameSaveService {
                 data.skipNextPlayer(),
                 pendingPlayer
         );
+        game.restorePendingDrawTwo(data.pendingDrawTwo());
+
+        Player pendingWildPlayer = null;
+
+        if (data.pendingWildDrawFourPlayerIndex() != null) {
+            int index = data.pendingWildDrawFourPlayerIndex();
+
+            if (index < 0 || index >= players.size()) {
+                throw new IllegalArgumentException(
+                        "Некорректный индекс игрока с картой +4"
+                );
+            }
+
+            pendingWildPlayer = players.get(index);
+        }
+
+        game.restorePendingWildDrawFour(
+                pendingWildPlayer,
+                data.pendingWildDrawFourChallenge()
+        );
+
 
         return game;
     }
@@ -201,6 +232,30 @@ public class GameSaveService {
                 && (pendingIndex < 0 || pendingIndex >= data.players().size())) {
             throw new IllegalArgumentException(
                     "Некорректный индекс игрока UNO"
+            );
+        }
+        if (data.pendingDrawTwo() < 0
+                || data.pendingDrawTwo() % 2 != 0) {
+            throw new IllegalArgumentException(
+                    "Некорректный накопленный штраф"
+            );
+        }
+
+        Integer pendingWildIndex =
+                data.pendingWildDrawFourPlayerIndex();
+
+        if (pendingWildIndex != null
+                && (pendingWildIndex < 0
+                || pendingWildIndex >= data.players().size())) {
+            throw new IllegalArgumentException(
+                    "Некорректный индекс игрока с картой +4"
+            );
+        }
+
+        if (pendingWildIndex == null
+                && data.pendingWildDrawFourChallenge()) {
+            throw new IllegalArgumentException(
+                    "Некорректное состояние оспаривания +4"
             );
         }
 

@@ -52,7 +52,7 @@ class CardEffectTest {
 
         effect.apply(game, Optional.empty());
 
-        assertEquals(2, game.drawCount);
+        assertEquals(2, game.pendingDrawTwo);
     }
 
     @Test
@@ -64,6 +64,7 @@ class CardEffectTest {
         assertEquals(CardColor.BLUE, game.changedColor);
     }
 
+
     @Test
     void shouldChangeColorAndDrawFourCards() {
         CardEffect effect = new WildDrawFourEffect();
@@ -71,16 +72,17 @@ class CardEffectTest {
         effect.apply(game, Optional.of(CardColor.GREEN));
 
         assertEquals(CardColor.GREEN, game.changedColor);
-        assertEquals(4, game.drawCount);
+        assertEquals(0, game.drawCount);
     }
 
-    // Вспомогательный класс для проверки вызовов эффектов.
+
     private static class RecordingGameActions implements GameActions {
 
         private int skipCount = 0;
         private int reverseCount = 0;
         private int drawCount = 0;
         private CardColor changedColor;
+        private int pendingDrawTwo;
 
         @Override
         public void skipNextPlayer() {
@@ -100,6 +102,11 @@ class CardEffectTest {
         @Override
         public void changeColor(CardColor color) {
             changedColor = color;
+        }
+
+        @Override
+        public void addDrawTwoPenalty() {
+            pendingDrawTwo += 2;
         }
     }
 }
