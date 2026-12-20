@@ -1,4 +1,3 @@
-
 package uno.model;
 
 import org.junit.jupiter.api.Test;

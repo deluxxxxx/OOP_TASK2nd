@@ -31,5 +31,8 @@ public interface GameActions {
      */
     void changeColor(CardColor color);
 
+    /**
+     * Увеличивает накопленный штраф за карты «Возьми две».
+     */
     void addDrawTwoPenalty();
 }

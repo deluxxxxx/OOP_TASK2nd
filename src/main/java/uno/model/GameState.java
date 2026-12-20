@@ -151,14 +151,21 @@ public class GameState {
         moveToNextPlayer();
         moveToNextPlayer();
     }
+
     /**
-     * Проверяет, принадлежит ли карта текущему игроку.
+     * Проверяет, есть ли указанная карта в руке текущего игрока.
+     *
+     * @param card проверяемая карта
+     * @return true, если карта принадлежит текущему игроку
      */
     public boolean currentPlayerHasCard(Card card) {
         return getCurrentPlayer().getHand().getCards().contains(card);
     }
+
     /**
-     * Возвращает следующего игрока с учётом направления.
+     * Возвращает следующего игрока с учётом текущего направления игры.
+     *
+     * @return следующий игрок
      */
     public Player getNextPlayer() {
         int nextIndex = currentPlayerIndex

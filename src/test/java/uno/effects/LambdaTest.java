@@ -1,4 +1,3 @@
-
 package uno.effects;
 
 import org.junit.jupiter.api.Test;

@@ -17,6 +17,9 @@ import java.util.List;
  * @param currentColor текущий цвет
  * @param skipNextPlayer признак пропуска следующего игрока
  * @param pendingUnoPlayerIndex индекс игрока, ожидающего объявления UNO
+ * @param pendingDrawTwo количество карт, накопленных для штрафа +2
+ * @param pendingWildDrawFourPlayerIndex индекс игрока, положившего карту +4
+ * @param pendingWildDrawFourChallenge признак возможности оспаривания карты +4
  */
 public record GameSaveData(
         List<PlayerData> players,
@@ -34,6 +37,9 @@ public record GameSaveData(
 
     /**
      * Данные одного игрока.
+     *
+     * @param name имя игрока
+     * @param cards карты игрока
      */
     public record PlayerData(
             String name,
@@ -42,6 +48,9 @@ public record GameSaveData(
 
     /**
      * Данные одной карты.
+     *
+     * @param color цвет карты
+     * @param value значение карты
      */
     public record CardData(
             CardColor color,

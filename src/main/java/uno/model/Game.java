@@ -1,4 +1,3 @@
-
 package uno.model;
 
 import uno.effects.GameActions;
@@ -310,6 +309,8 @@ public class Game implements GameActions {
 
     /**
      * Игрок объявляет UNO.
+     *
+     * @param player игрок, объявляющий UNO
      */
     public void callUno(Player player) {
 
@@ -323,7 +324,9 @@ public class Game implements GameActions {
     }
 
     /**
-     * Другой игрок ловит нарушителя.
+     * Другой игрок ловит нарушителя правила UNO.
+     *
+     * @param catcher игрок, который ловит нарушителя
      */
     public void catchUno(Player catcher) {
 
@@ -356,6 +359,8 @@ public class Game implements GameActions {
 
     /**
      * Возвращает игрока, который должен объявить UNO.
+     *
+     * @return игрок, ожидающий объявления UNO, или null, если такого игрока нет
      */
     public Player getPendingUnoPlayer() {
         return pendingUnoPlayer;
@@ -363,6 +368,8 @@ public class Game implements GameActions {
 
     /**
      * Проверяет, закончилась ли партия.
+     *
+     * @return true, если один из игроков избавился от всех карт
      */
     public boolean isFinished() {
 
@@ -376,7 +383,9 @@ public class Game implements GameActions {
     }
 
     /**
-     * Возвращает победителя.
+     * Возвращает победителя партии.
+     *
+     * @return победитель или null, если партия ещё не завершена
      */
     public Player getWinner() {
 
@@ -390,7 +399,9 @@ public class Game implements GameActions {
     }
 
     /**
-     * Подсчитывает очки победителя.
+     * Подсчитывает очки победителя по картам остальных игроков.
+     *
+     * @return количество набранных победителем очков
      */
     public int calculateWinnerScore() {
 
@@ -424,8 +435,11 @@ public class Game implements GameActions {
 
         state.moveToNextPlayer();
     }
+
     /**
      * Проверяет, есть ли у текущего игрока допустимый ход.
+     *
+     * @return true, если игрок может выложить хотя бы одну карту
      */
     public boolean hasLegalMove() {
 
@@ -476,6 +490,11 @@ public class Game implements GameActions {
         this.pendingUnoPlayer = pendingUnoPlayer;
     }
 
+    /**
+     * Восстанавливает накопленный штраф +2 при загрузке игры.
+     *
+     * @param pendingDrawTwo количество накопленных карт
+     */
     public void restorePendingDrawTwo(int pendingDrawTwo) {
         if (pendingDrawTwo < 0 || pendingDrawTwo % 2 != 0) {
             throw new IllegalArgumentException(
@@ -489,6 +508,8 @@ public class Game implements GameActions {
 
     /**
      * Проверяет, ожидается ли решение об оспаривании карты +4.
+     *
+     * @return true, если требуется принять или оспорить штраф
      */
     public boolean isWildDrawFourPending() {
         return pendingWildDrawFourPlayer != null;
@@ -515,6 +536,8 @@ public class Game implements GameActions {
 
     /**
      * Оспаривает розыгрыш карты +4.
+     *
+     * @return true, если оспаривание успешно, иначе false
      */
     public boolean challengeWildDrawFour() {
         if (!isWildDrawFourPending()) {
@@ -553,14 +576,30 @@ public class Game implements GameActions {
         }
     }
 
+    /**
+     * Возвращает игрока, положившего карту +4.
+     *
+     * @return игрок, положивший карту +4, или null
+     */
     public Player getPendingWildDrawFourPlayer() {
         return pendingWildDrawFourPlayer;
     }
 
+    /**
+     * Проверяет, было ли нарушение правила при розыгрыше +4.
+     *
+     * @return true, если у игрока была карта текущего цвета
+     */
     public boolean isPendingWildDrawFourChallenge() {
         return pendingWildDrawFourChallenge;
     }
 
+    /**
+     * Восстанавливает состояние оспаривания карты +4 при загрузке игры.
+     *
+     * @param player игрок, положивший карту +4
+     * @param challenge результат проверки руки игрока
+     */
     public void restorePendingWildDrawFour(
             Player player,
             boolean challenge

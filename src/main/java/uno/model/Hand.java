@@ -27,6 +27,7 @@ public class Hand {
      * Удаляет указанную карту из руки.
      *
      * @param card удаляемая карта
+     * @return true, если карта была найдена и удалена
      */
     public boolean removeCard(Card card) {
         return cards.remove(card);

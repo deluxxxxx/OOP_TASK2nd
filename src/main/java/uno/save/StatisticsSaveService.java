@@ -1,4 +1,3 @@
-
 package uno.save;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -19,13 +18,26 @@ public class StatisticsSaveService {
     private final ObjectMapper mapper = new ObjectMapper();
 
     /**
+     * Создаёт сервис сохранения статистики.
+     */
+    public StatisticsSaveService() {
+    }
+
+    /**
      * Результат одной завершённой партии.
+     *
+     * @param winnerName имя победителя
+     * @param score количество очков победителя
      */
     public record GameResult(String winnerName, int score) {
     }
 
     /**
      * Загружает статистику из файла.
+     *
+     * @param path путь к файлу статистики
+     * @return загруженная статистика
+     * @throws IOException если произошла ошибка чтения файла
      */
     public GameStatistics load(Path path) throws IOException {
         GameStatistics statistics = new GameStatistics();
@@ -51,6 +63,11 @@ public class StatisticsSaveService {
 
     /**
      * Добавляет результат партии в файл.
+     *
+     * @param path путь к файлу статистики
+     * @param winnerName имя победителя
+     * @param score количество очков победителя
+     * @throws IOException если произошла ошибка записи или чтения файла
      */
     public void saveResult(
             Path path,
