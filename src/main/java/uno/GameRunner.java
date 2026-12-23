@@ -1,3 +1,4 @@
+
 package uno;
 
 import uno.model.*;
@@ -11,6 +12,9 @@ import java.util.List;
 import java.util.Scanner;
 import java.nio.file.Path;
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Управляет взаимодействием пользователя с игрой через консоль.
@@ -61,7 +65,6 @@ public class GameRunner {
             GameState state = game.getState();
             Player player = state.getCurrentPlayer();
 
-
             if (game.isWildDrawFourPending()) {
                 System.out.println(
                         "\nПредыдущий игрок положил карту +4."
@@ -69,13 +72,12 @@ public class GameRunner {
                 System.out.println(
                         "Вы можете оспорить его ход."
                 );
-                System.out.println(
-                        "Оспорить? (да/нет)"
-                );
+                System.out.println("Оспорить? (да/нет)");
                 System.out.println("SAVE — сохранить игру");
                 System.out.println("LOAD — загрузить игру");
+                System.out.println("STATS — посмотреть статистику");
 
-                String answer = scanner.nextLine();
+                String answer = readInput();
 
                 if (answer.equalsIgnoreCase("SAVE")) {
                     try {
@@ -115,12 +117,14 @@ public class GameRunner {
                                 "Оспаривание не удалось! Вы берёте 6 карт."
                         );
                     }
+
                 } else if (answer.equalsIgnoreCase("нет")) {
                     game.acceptWildDrawFourPenalty();
 
                     System.out.println(
                             "Вы приняли штраф и взяли 4 карты."
                     );
+
                 } else {
                     System.out.println("Введите да, нет, SAVE или LOAD.");
                 }
@@ -139,7 +143,7 @@ public class GameRunner {
                         "Введите CATCH, чтобы поймать его, или Enter, чтобы пропустить:"
                 );
 
-                String answer = scanner.nextLine();
+                String answer = readInput();
 
                 if (answer.equalsIgnoreCase("CATCH")) {
 
@@ -174,7 +178,8 @@ public class GameRunner {
 
             if (game.getPendingDrawTwo() > 0) {
                 System.out.println(
-                        "\nНакопленный штраф: " + game.getPendingDrawTwo() + " карт."
+                        "\nНакопленный штраф: "
+                                + game.getPendingDrawTwo() + " карт."
                 );
                 System.out.println("Можно положить +2 или принять штраф (-1).");
             }
@@ -191,9 +196,10 @@ public class GameRunner {
 
             System.out.println("SAVE — сохранить игру");
             System.out.println("LOAD — загрузить игру");
+            System.out.println("STATS — посмотреть статистику");
             System.out.print("Ваш выбор: ");
 
-            String input = scanner.nextLine();
+            String input = readInput();
 
             if (input.equalsIgnoreCase("SAVE")) {
                 try {
@@ -261,7 +267,7 @@ public class GameRunner {
                                 "Эту карту можно выложить. Играть? (yes/no)"
                         );
 
-                        String answer = scanner.nextLine();
+                        String answer = readInput();
 
                         if (answer.equalsIgnoreCase("yes")) {
 
@@ -279,12 +285,10 @@ public class GameRunner {
                             handleUno(player);
 
                         } else {
-
                             new PassTurnCommand(game).execute();
                         }
 
                     } else {
-
                         System.out.println(
                                 "Карта не подходит. Ход переходит дальше."
                         );
@@ -315,7 +319,6 @@ public class GameRunner {
                     handleUno(player);
 
                 } else {
-
                     System.out.println("Неверный номер карты.");
                 }
 
@@ -334,14 +337,31 @@ public class GameRunner {
         System.out.println("Победитель: " + winnerName);
         System.out.println("Очки победителя: " + winnerScore);
 
-        try {
-            statisticsSaveService.saveResult(
-                    statisticsPath,
-                    winnerName,
-                    winnerScore
-            );
+        Map<String, GameStatistics.PlayerGameStats> playerStats =
+                new HashMap<>();
 
-            statistics.recordGame(winnerName, winnerScore);
+        game.getPlayerCounters().forEach((name, counters) ->
+                playerStats.put(
+                        name,
+                        new GameStatistics.PlayerGameStats(
+                                counters.playedCards(),
+                                counters.drawnCards(),
+                                counters.unoCalls()
+                        )
+                )
+        );
+
+        GameStatistics.GameResult result =
+                new GameStatistics.GameResult(
+                        winnerName,
+                        winnerScore,
+                        LocalDateTime.now().toString(),
+                        playerStats
+                );
+
+        try {
+            statisticsSaveService.saveResult(statisticsPath, result);
+            statistics.recordGame(result);
 
             System.out.println("Статистика успешно сохранена!");
 
@@ -351,24 +371,21 @@ public class GameRunner {
             );
         }
 
-        System.out.println("\n========== СТАТИСТИКА ==========");
-        System.out.println("Всего партий: " + statistics.getTotalGames());
-
-        for (var entry : statistics.getWinsTable().entrySet()) {
-            System.out.println(
-                    entry.getKey() + " — побед: " + entry.getValue()
-                            + ", очков: " + statistics.getTotalScore(entry.getKey())
-            );
-        }
+        showStatistics();
     }
 
+    /**
+     * Обрабатывает объявление UNO игроком.
+     *
+     * @param player текущий игрок
+     */
     private void handleUno(Player player) {
         if (game.getPendingUnoPlayer() == player) {
             System.out.println(
                     "\nУ вас осталась одна карта! Напишите UNO:"
             );
 
-            String answer = scanner.nextLine();
+            String answer = readInput();
 
             if (answer.equalsIgnoreCase("UNO")) {
                 game.callUno(player);
@@ -379,6 +396,12 @@ public class GameRunner {
         }
     }
 
+    /**
+     * Запрашивает выбор цвета для карты с изменением цвета.
+     *
+     * @param card разыгрываемая карта
+     * @return выбранный цвет или null для обычной карты
+     */
     private CardColor chooseColor(Card card) {
         if (!card.getValue().isWild()) {
             return null;
@@ -389,7 +412,7 @@ public class GameRunner {
                     "Выберите цвет: RED, YELLOW, GREEN, BLUE"
             );
 
-            String input = scanner.nextLine();
+            String input = readInput();
 
             try {
                 return CardColor.valueOf(input.toUpperCase());
@@ -397,5 +420,80 @@ public class GameRunner {
                 System.out.println("Такого цвета нет.");
             }
         }
+    }
+
+    /**
+     * Считывает ввод игрока и обрабатывает команду статистики.
+     *
+     * @return введённая команда
+     */
+    private String readInput() {
+        while (true) {
+            String input = scanner.nextLine().trim();
+
+            if (input.equalsIgnoreCase("STATS")) {
+                showStatistics();
+            } else {
+                return input;
+            }
+        }
+    }
+
+    /**
+     * Выводит общую статистику и показатели текущей партии.
+     */
+    private void showStatistics() {
+        System.out.println("\n========== ОБЩАЯ СТАТИСТИКА ==========");
+        System.out.println("Завершено партий: " + statistics.getTotalGames());
+
+        for (var entry : statistics.getWinsTable().entrySet()) {
+            String name = entry.getKey();
+
+            System.out.printf(
+                    "%nИгрок: %s%n"
+                            + "Побед: %d%n"
+                            + "Процент побед: %.1f%%%n"
+                            + "Всего очков: %d%n"
+                            + "Средние очки за победу: %.1f%n"
+                            + "Сыграно карт: %d%n"
+                            + "Взято карт: %d%n"
+                            + "Объявлений UNO: %d%n",
+                    name,
+                    statistics.getWins(name),
+                    statistics.getWinRate(name),
+                    statistics.getTotalScore(name),
+                    statistics.getAverageScore(name),
+                    statistics.getPlayedCards(name),
+                    statistics.getDrawnCards(name),
+                    statistics.getUnoCalls(name)
+            );
+        }
+
+        System.out.println("\n========== ПОСЛЕДНИЕ ПАРТИИ ==========");
+
+        for (var result : statistics.getHistory()) {
+            System.out.printf(
+                    "%s | Победитель: %s | Очки: %d%n",
+                    result.dateTime(),
+                    result.winnerName(),
+                    result.score()
+            );
+        }
+
+        System.out.println("\n========== ТЕКУЩАЯ ПАРТИЯ ==========");
+
+        for (var entry : game.getPlayerCounters().entrySet()) {
+            Game.PlayerCounters counters = entry.getValue();
+
+            System.out.printf(
+                    "%s: сыграно карт — %d, взято карт — %d, UNO — %d%n",
+                    entry.getKey(),
+                    counters.playedCards(),
+                    counters.drawnCards(),
+                    counters.unoCalls()
+            );
+        }
+
+        System.out.println("======================================");
     }
 }

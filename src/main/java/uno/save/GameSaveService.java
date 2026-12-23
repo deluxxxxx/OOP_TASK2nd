@@ -68,7 +68,8 @@ public class GameSaveService {
                 pendingIndex,
                 game.getPendingDrawTwo(),
                 pendingWildIndex,
-                game.isPendingWildDrawFourChallenge()
+                game.isPendingWildDrawFourChallenge(),
+                game.getPlayerCounters()
         );
 
         objectMapper.writeValue(path.toFile(), data);
@@ -167,6 +168,8 @@ public class GameSaveService {
                 data.pendingWildDrawFourChallenge()
         );
 
+        game.restorePlayerCounters(data.playerCounters());
+
 
         return game;
     }
@@ -257,6 +260,21 @@ public class GameSaveService {
             throw new IllegalArgumentException(
                     "Некорректное состояние оспаривания +4"
             );
+        }
+
+        if (data.playerCounters() != null) {
+            for (var entry : data.playerCounters().entrySet()) {
+                if (entry.getKey() == null
+                        || entry.getKey().isBlank()
+                        || entry.getValue() == null
+                        || entry.getValue().playedCards() < 0
+                        || entry.getValue().drawnCards() < 0
+                        || entry.getValue().unoCalls() < 0) {
+                    throw new IllegalArgumentException(
+                            "Некорректные счётчики игроков"
+                    );
+                }
+            }
         }
 
         for (GameSaveData.PlayerData player : data.players()) {

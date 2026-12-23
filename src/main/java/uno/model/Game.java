@@ -2,6 +2,8 @@ package uno.model;
 
 import uno.effects.GameActions;
 import java.util.Optional;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Управляет игровым процессом.
@@ -16,6 +18,44 @@ public class Game implements GameActions {
     private int pendingDrawTwo;
     private Player pendingWildDrawFourPlayer;
     private boolean pendingWildDrawFourChallenge;
+
+    /**
+     * Счётчики действий одного игрока за текущую партию.
+     *
+     * @param playedCards сыгранные карты
+     * @param drawnCards взятые карты
+     * @param unoCalls объявления UNO
+     */
+    public record PlayerCounters(
+            int playedCards,
+            int drawnCards,
+            int unoCalls
+    ) {
+    }
+
+    private static class MutablePlayerCounters {
+        private int playedCards;
+        private int drawnCards;
+        private int unoCalls;
+
+        private PlayerCounters toRecord() {
+            return new PlayerCounters(
+                    playedCards,
+                    drawnCards,
+                    unoCalls
+            );
+        }
+    }
+
+    private final Map<String, MutablePlayerCounters> playerCounters =
+            new HashMap<>();
+
+    private MutablePlayerCounters countersFor(Player player) {
+        return playerCounters.computeIfAbsent(
+                player.getName(),
+                key -> new MutablePlayerCounters()
+        );
+    }
 
     /**
      * Создаёт игру с заданным начальным состоянием.
@@ -135,6 +175,7 @@ public class Game implements GameActions {
                             .anyMatch(c -> c.getColor().orElse(null) == currentColor);
         }
 
+        countersFor(player).playedCards++;
         player.getHand().removeCard(card);
         state.getDiscardPile().addCard(card);
 
@@ -178,6 +219,7 @@ public class Game implements GameActions {
 
         Card card = drawFromDeck();
         player.getHand().addCard(card);
+        countersFor(player).drawnCards++;
 
         return card;
     }
@@ -236,6 +278,7 @@ public class Game implements GameActions {
 
         for (int i = 0; i < pendingDrawTwo; i++) {
             player.getHand().addCard(drawFromDeck());
+            countersFor(player).drawnCards++;
         }
 
         pendingDrawTwo = 0;
@@ -255,6 +298,7 @@ public class Game implements GameActions {
 
         for (int i = 0; i < count; i++) {
             player.getHand().addCard(drawFromDeck());
+            countersFor(player).drawnCards++;
         }
 
         skipNextPlayer = true;
@@ -319,7 +363,7 @@ public class Game implements GameActions {
                     "Этот игрок не должен объявлять UNO"
             );
         }
-
+        countersFor(player).unoCalls++;
         pendingUnoPlayer = null;
     }
 
@@ -352,6 +396,7 @@ public class Game implements GameActions {
 
         for (int i = 0; i < 2; i++) {
             offender.getHand().addCard(drawFromDeck());
+            countersFor(offender).drawnCards++;
         }
 
         pendingUnoPlayer = null;
@@ -573,6 +618,7 @@ public class Game implements GameActions {
     private void drawCardsToPlayer(Player player, int count) {
         for (int i = 0; i < count; i++) {
             player.getHand().addCard(drawFromDeck());
+            countersFor(player).drawnCards++;
         }
     }
 
@@ -612,6 +658,56 @@ public class Game implements GameActions {
 
         pendingWildDrawFourPlayer = player;
         pendingWildDrawFourChallenge = challenge;
+    }
+
+    /**
+     * Возвращает счётчики действий игроков текущей партии.
+     *
+     * @return неизменяемая копия счётчиков
+     */
+    public Map<String, PlayerCounters> getPlayerCounters() {
+        Map<String, PlayerCounters> result = new HashMap<>();
+
+        playerCounters.forEach((name, counters) ->
+                result.put(name, counters.toRecord())
+        );
+
+        return java.util.Collections.unmodifiableMap(result);
+    }
+
+    /**
+     * Восстанавливает счётчики действий после загрузки.
+     *
+     * @param counters сохранённые счётчики
+     */
+    public void restorePlayerCounters(
+            Map<String, PlayerCounters> counters
+    ) {
+        if (counters == null) {
+            return;
+        }
+
+        for (Map.Entry<String, PlayerCounters> entry : counters.entrySet()) {
+            PlayerCounters value = entry.getValue();
+
+            if (entry.getKey() == null
+                    || entry.getKey().isBlank()
+                    || value == null
+                    || value.playedCards() < 0
+                    || value.drawnCards() < 0
+                    || value.unoCalls() < 0) {
+                throw new IllegalArgumentException(
+                        "Некорректные счётчики игроков"
+                );
+            }
+
+            MutablePlayerCounters restored = new MutablePlayerCounters();
+            restored.playedCards = value.playedCards();
+            restored.drawnCards = value.drawnCards();
+            restored.unoCalls = value.unoCalls();
+
+            playerCounters.put(entry.getKey(), restored);
+        }
     }
 
 }

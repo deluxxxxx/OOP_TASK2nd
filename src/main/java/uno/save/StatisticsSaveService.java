@@ -1,3 +1,4 @@
+
 package uno.save;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -7,8 +8,10 @@ import uno.model.GameStatistics;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Сохраняет и загружает статистику завершённых партий.
@@ -24,20 +27,11 @@ public class StatisticsSaveService {
     }
 
     /**
-     * Результат одной завершённой партии.
-     *
-     * @param winnerName имя победителя
-     * @param score количество очков победителя
-     */
-    public record GameResult(String winnerName, int score) {
-    }
-
-    /**
      * Загружает статистику из файла.
      *
      * @param path путь к файлу статистики
      * @return загруженная статистика
-     * @throws IOException если произошла ошибка чтения файла
+     * @throws IOException если произошла ошибка чтения
      */
     public GameStatistics load(Path path) throws IOException {
         GameStatistics statistics = new GameStatistics();
@@ -46,16 +40,13 @@ public class StatisticsSaveService {
             return statistics;
         }
 
-        List<GameResult> results = mapper.readValue(
+        List<GameStatistics.GameResult> results = mapper.readValue(
                 path.toFile(),
-                new TypeReference<List<GameResult>>() {}
+                new TypeReference<List<GameStatistics.GameResult>>() {}
         );
 
-        for (GameResult result : results) {
-            statistics.recordGame(
-                    result.winnerName(),
-                    result.score()
-            );
+        for (GameStatistics.GameResult result : results) {
+            statistics.recordGame(result);
         }
 
         return statistics;
@@ -67,24 +58,46 @@ public class StatisticsSaveService {
      * @param path путь к файлу статистики
      * @param winnerName имя победителя
      * @param score количество очков победителя
-     * @throws IOException если произошла ошибка записи или чтения файла
+     * @throws IOException если произошла ошибка чтения или записи
      */
     public void saveResult(
             Path path,
             String winnerName,
             int score
     ) throws IOException {
+        saveResult(
+                path,
+                new GameStatistics.GameResult(
+                        winnerName,
+                        score,
+                        LocalDateTime.now().toString(),
+                        Map.of()
+                )
+        );
+    }
 
-        List<GameResult> results = new ArrayList<>();
+    /**
+     * Добавляет полный результат партии в файл.
+     *
+     * @param path путь к файлу статистики
+     * @param result результат партии
+     * @throws IOException если произошла ошибка чтения или записи
+     */
+    public void saveResult(
+            Path path,
+            GameStatistics.GameResult result
+    ) throws IOException {
+
+        List<GameStatistics.GameResult> results = new ArrayList<>();
 
         if (Files.exists(path)) {
             results = mapper.readValue(
                     path.toFile(),
-                    new TypeReference<List<GameResult>>() {}
+                    new TypeReference<List<GameStatistics.GameResult>>() {}
             );
         }
 
-        results.add(new GameResult(winnerName, score));
+        results.add(result);
 
         mapper.writerWithDefaultPrettyPrinter()
                 .writeValue(path.toFile(), results);

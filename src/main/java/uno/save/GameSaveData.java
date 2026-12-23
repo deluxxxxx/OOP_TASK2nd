@@ -3,6 +3,8 @@ package uno.save;
 import uno.model.CardColor;
 import uno.model.CardValue;
 import uno.model.Direction;
+import uno.model.Game;
+import java.util.Map;
 
 import java.util.List;
 
@@ -32,7 +34,8 @@ public record GameSaveData(
         Integer pendingUnoPlayerIndex,
         int pendingDrawTwo,
         Integer pendingWildDrawFourPlayerIndex,
-        boolean pendingWildDrawFourChallenge
+        boolean pendingWildDrawFourChallenge,
+        Map<String, Game.PlayerCounters> playerCounters
 ) {
 
     /**
